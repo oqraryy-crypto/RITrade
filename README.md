@@ -21,3 +21,9 @@ Open http://localhost:3000. Register with a unique name and a password of at lea
 To add the sample listings, stop the server after its first run, then run `node seed.js` from `market/` and start the server again. Remove sample listings and users with `node seed.js remove`.
 
 This demo uses its own local SQLite database and does not connect to the Supabase account system in `web/`. Name and password sign-in is for this demo only: it does not verify MSRIT student status or provide password recovery.
+
+## Supabase marketplace backend scaffold
+
+`supabase/marketplace.sql` prepares Postgres tables for profiles, listings, and listing images, plus a private `listing-images` Storage bucket and row-level security policies. In the Supabase dashboard, open **SQL Editor**, create a query, paste the file contents, and run it.
+
+This SQL prepares the shared backend but does not switch the `market/` demo from SQLite or connect it to the Supabase login flow yet. The frontend needs to use the same Supabase project and signed-in user before listings and photos are shared.
