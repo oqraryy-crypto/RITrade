@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase, supabaseConfigMissing } from './supabaseClient'
+import './App.css'
 
 const CATEGORIES = ['Everything', 'Books', 'Electronics', 'Lab gear', 'Cycles', 'Hostel']
 const MAX_PHOTO_SIZE = 3 * 1024 * 1024
@@ -126,7 +127,7 @@ function App() {
         const cleanEmail = email.trim().toLowerCase()
         const emailPattern = /^1ms\d{2}[a-z]{2}\d{3}@msrit\.edu$/i
         if (!emailPattern.test(cleanEmail)) {
-          setAuthMessage('Enter your MSRIT college email address.')
+          setAuthMessage('Use your MSRIT email in the format 1MS23CS001@msrit.edu.')
           return
         }
         const { data, error } = await supabase.auth.signUp({
