@@ -1,5 +1,4 @@
 // Run:      node server.js
-// Approve:  node server.js approve 1MS23CS001
 // Needs Node.js 22.13 or newer. No npm install.
 const http = require('node:http');
 const fs = require('node:fs');
@@ -23,12 +22,6 @@ CREATE TABLE IF NOT EXISTS listings (
   title TEXT NOT NULL, price INTEGER NOT NULL, category TEXT NOT NULL,
   description TEXT NOT NULL, images TEXT NOT NULL, sold INTEGER NOT NULL DEFAULT 0);
 `);
-
-if (process.argv[2] === 'approve') {
-  const r = db.prepare('UPDATE users SET approved = 1 WHERE usn = ?').run(String(process.argv[3]).toUpperCase());
-  console.log(r.changes ? 'Approved' : 'No user with that USN');
-  process.exit();
-}
 
 const hash = (pw, salt = crypto.randomBytes(16).toString('hex')) =>
   salt + ':' + crypto.scryptSync(pw, salt, 32).toString('hex');
@@ -59,39 +52,38 @@ async function api(req, res, url) {
   const me = db.prepare('SELECT u.* FROM users u JOIN sessions s ON s.user_id = u.id WHERE s.token = ?').get(token);
   const route = req.method + ' ' + url;
 
-  if (route === 'GET /api/me') return { me: me ? { name: me.name, approved: !!me.approved } : null };
+  if (route === 'GET /api/me') return { me: me ? { name: me.name } : null };
   if (route === 'POST /api/register') {
     const b = await body(req);
-    const usn = text(b.usn, 10).toUpperCase();
-    need(/^1MS\d{2}[A-Z]{2}\d{3}$/.test(usn), 'Check your USN');
-    need(/^[6-9]\d{9}$/.test(b.phone), 'Check your mobile number');
-    need([1,2,3,4,5].includes(+b.year), 'Year must be 1 to 5');
+    const name = text(b.name, 40);
+    const loginName = name.toLowerCase();
     need(String(b.password).length >= 8, 'Password needs 8 or more characters');
-    need(!db.prepare('SELECT 1 FROM users WHERE usn = ?').get(usn), 'That USN is already registered');
-    const r = db.prepare('INSERT INTO users (usn,name,branch,year,phone,password) VALUES (?,?,?,?,?,?)')
-      .run(usn, text(b.name, 40), text(b.branch, 30), +b.year, b.phone, hash(String(b.password)));
+    need(!db.prepare('SELECT 1 FROM users WHERE lower(usn) = ? OR name = ? COLLATE NOCASE').get(loginName, name), 'That name is already registered');
+    // Keep the legacy columns so existing demo databases remain usable.
+    const r = db.prepare('INSERT INTO users (usn,name,branch,year,phone,password,approved) VALUES (?,?,?,?,?,?,1)')
+      .run(loginName, name, '', 1, '', hash(String(b.password)));
     startSession(req, res, r.lastInsertRowid);
     return {};
   }
   if (route === 'POST /api/login') {
-    const b = await body(req), usn = String(b.usn).toUpperCase();
-    const t = tries.get(usn);
+    const b = await body(req), name = text(b.name, 40), loginName = name.toLowerCase();
+    const t = tries.get(loginName);
     const count = t && Date.now() - t.at < 600000 ? t.n : 0;
     need(count < 5, 'Too many tries. Wait 10 minutes.', 429);
-    const u = db.prepare('SELECT * FROM users WHERE usn = ?').get(usn);
+    // This also lets existing demo accounts sign in with their old USN.
+    const u = db.prepare('SELECT * FROM users WHERE lower(usn) = ? OR name = ? COLLATE NOCASE').get(loginName, name);
     if (!u || !matches(String(b.password), u.password)) {
-      tries.set(usn, { n: count + 1, at: Date.now() });
-      throw new Oops('Wrong USN or password', 401);
+      tries.set(loginName, { n: count + 1, at: Date.now() });
+      throw new Oops('Wrong name or password', 401);
     }
-    tries.delete(usn);
+    tries.delete(loginName);
     startSession(req, res, u.id);
     return {};
   }
   if (route === 'POST /api/logout') { db.prepare('DELETE FROM sessions WHERE token = ?').run(token); return {}; }
 
-  // everything below needs an approved student
+  // Listing actions need a signed-in account.
   need(me, 'Please log in', 401);
-  need(me.approved, 'Waiting for admin approval', 403);
 
   if (route === 'GET /api/listings') {
     const rows = db.prepare(`SELECT l.*, u.name, u.branch, u.year, u.phone FROM listings l
