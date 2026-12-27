@@ -4,6 +4,7 @@ import './App.css'
 
 const CATEGORIES = ['Everything', 'Books', 'Electronics', 'Lab gear', 'Cycles', 'Hostel']
 const MAX_PHOTO_SIZE = 3 * 1024 * 1024
+const REQUIRE_MSRIT_EMAIL = import.meta.env.VITE_REQUIRE_MSRIT_EMAIL === 'true'
 
 function money(value) {
   return value === 0 ? 'Free' : `₹${Number(value).toLocaleString('en-IN')}`
@@ -126,7 +127,7 @@ function App() {
       if (authMode === 'signup') {
         const cleanEmail = email.trim().toLowerCase()
         const emailPattern = /^1ms\d{2}[a-z]{2}\d{3}@msrit\.edu$/i
-        if (!emailPattern.test(cleanEmail)) {
+        if (REQUIRE_MSRIT_EMAIL && !emailPattern.test(cleanEmail)) {
           setAuthMessage('Use your MSRIT email in the format 1MS23CS001@msrit.edu.')
           return
         }
@@ -296,12 +297,12 @@ function App() {
           <a className="brand" href="/">RI<span>TRADE</span></a>
           <p className="eyebrow">MSRIT student marketplace</p>
           <h1>{authMode === 'signup' ? 'Create your account' : 'Welcome back'}</h1>
-          <p className="auth-copy">Use your college email to browse and trade with students on campus.</p>
+          <p className="auth-copy">{authMode === 'signup' && !REQUIRE_MSRIT_EMAIL ? 'Testing mode: use an email you can access. Campus-only verification can be enabled before launch.' : 'Use your college email to browse and trade with students on campus.'}</p>
           <form className="auth-form" onSubmit={handleAuth}>
             {authMode === 'signup' && (
               <label>Name<input value={name} onChange={(event) => setName(event.target.value)} maxLength={60} required /></label>
             )}
-            <label>College email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
+            <label>{REQUIRE_MSRIT_EMAIL ? 'MSRIT college email' : 'Email address'}<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
             <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={8} required /></label>
             {authMessage && <p className="notice" role="status">{authMessage}</p>}
             <button className="button button-dark auth-submit" disabled={authBusy}>

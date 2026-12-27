@@ -8,6 +8,8 @@ MSRIT student marketplace frontend. It uses the existing Supabase Auth project f
 2. Copy `.env.example` to `.env` in this directory and fill in the project URL and publishable key from Supabase.
 3. In Supabase Auth URL settings, allow the local Vite URL and your deployed Vercel URL as redirect URLs.
 
+`VITE_REQUIRE_MSRIT_EMAIL=false` keeps local testing open to any valid email address. Setting it to `true` adds the MSRIT email-format check to the signup form. This is a frontend check only; before a campus-only launch, add the same restriction to database access policies and configure email delivery for student addresses.
+
 Only the publishable key belongs in browser configuration. Never put the service-role key in this app or in Vercel's `VITE_` variables.
 
 ## Run locally
