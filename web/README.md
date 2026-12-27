@@ -1,16 +1,24 @@
-# React + Vite
+# RITrade
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+MSRIT student marketplace frontend. It uses the existing Supabase Auth project for sign-up and sign-in, Supabase Postgres for listings, and a private Supabase Storage bucket for listing photos.
 
-Currently, two official plugins are available:
+## Set up the shared backend
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. In the Supabase dashboard, open **SQL Editor** and run `supabase/marketplace.sql` from the repository root. It creates the profile, listing, and image-path tables, policies, and the private `listing-images` bucket.
+2. Copy `.env.example` to `.env` in this directory and fill in the project URL and publishable key from Supabase.
+3. In Supabase Auth URL settings, allow the local Vite URL and your deployed Vercel URL as redirect URLs.
 
-## React Compiler
+Only the publishable key belongs in browser configuration. Never put the service-role key in this app or in Vercel's `VITE_` variables.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Run locally
 
-## Expanding the Oxlint configuration
+```sh
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+Open the local URL printed by Vite. Create an account with an MSRIT email; Supabase sends its verification email. After confirming and logging in, students can browse listings, add listings with up to three photos, and mark or remove their own listings.
+
+## Deploy on Vercel
+
+Import the repository and set the Vercel **Root Directory** to `web`. Use `npm run build` as the build command and `dist` as the output directory. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the Vercel project environment settings, then add the deployed URL to Supabase Auth's allowed redirect URLs.
